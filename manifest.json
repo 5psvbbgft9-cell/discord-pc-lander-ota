@@ -1,26 +1,8 @@
 {
-  "schema": 1,
-  "otaVersion": "10.38.0",
-  "minNativeVersion": "10.38.0",
-  "latestNativeVersion": "10.38.0",
+  "otaVersion": "11.0.0",
+  "minNativeVersion": "11.0.0",
+  "latestNativeVersion": "11.0.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
-  "changelog": "Canal OTA v10.38.0 activo: actualiza lander_hook.js y parches JS/CSS en caliente con verificación SHA-256 sin reinstalar el IPA.",
-  "updatedAt": "2026-12-23T21:48:00Z",
-  "files": {
-    "hook": {
-      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "debec2c78542714f3c80eb50903a917b24b263be36256ed85a818cdcb71b3ead",
-      "minBytes": 50000
-    },
-    "patchJs": {
-      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/ota_patch.js",
-      "sha256": "9a5bd99db922580ac54a4a5db711560c0b47088e20db4cefeb2620e57f49d150",
-      "optional": true
-    },
-    "patchCss": {
-      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/ota_patch.css",
-      "sha256": "19ea5f86a9d46624d4ba06c8806a14ef26ad0a7f05dc6f626b2d301465421797",
-      "optional": true
-    }
-  }
+  "changelog": "v11.0 Pro: Lander Guard activo. lander_hook.js ahora se entrega cifrado con AES-256-GCM exclusivamente a Keys activas.",
+  "files": {}
 }
