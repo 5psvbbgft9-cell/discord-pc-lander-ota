@@ -1,0 +1,47 @@
+{
+  "name": "Discord PC by lander",
+  "subtitle": "Actualizaciones 1-toque (ESign · Feather · SideStore · AltStore)",
+  "description": "Fuente oficial de Discord PC by lander con motor OTA Pro v2, Dual-DC, Shakaz UDP + Safari WebRTC.",
+  "identifier": "com.lander.discordpc.source",
+  "sourceURL": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
+  "iconURL": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander/main/DiscordPC/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png",
+  "tintColor": "#5865F2",
+  "userinfo": {},
+  "apps": [
+    {
+      "name": "Discord PC",
+      "bundleIdentifier": "com.lander.discordpc",
+      "appID": "com.lander.discordpc",
+      "developerName": "lander",
+      "subtitle": "v12.34 Pro · Build 182",
+      "localizedDescription": "Discord PC by lander v12.34 Pro (Build 182). v12.34 Pro: restore checkAndApplyOTA(silent:forceRedownload:) method signature",
+      "iconURL": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander/main/DiscordPC/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png",
+      "tintColor": "#5865F2",
+      "category": "social",
+      "version": "12.34.0",
+      "absoluteVersion": "12.34.0",
+      "buildVersion": "182",
+      "versionDate": "2026-12-31T19:23:46Z",
+      "versionDescription": "v12.34 Pro (Build 182) — Motor OTA Pro v2 + Dual-DC + Safari WebRTC / Shakaz UDP.",
+      "downloadURL": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
+      "size": 5035112,
+      "sha256": "e5dffcad693df4ebfa4e9b8079dc8afd351327bdbe494ba065d66586d08a8eeb",
+      "beta": false,
+      "minOSVersion": "17.0",
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "12.34.0",
+          "buildVersion": "182",
+          "date": "2026-12-31T19:23:46Z",
+          "localizedDescription": "v12.34 Pro (Build 182) — Motor OTA Pro v2 + Dual-DC + Safari WebRTC / Shakaz UDP.",
+          "downloadURL": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
+          "size": 5035112,
+          "sha256": "e5dffcad693df4ebfa4e9b8079dc8afd351327bdbe494ba065d66586d08a8eeb",
+          "minOSVersion": "17.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

@@ -4,7 +4,7 @@
   "minNativeVersion": "12.34.0",
   "latestNativeVersion": "12.34.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
-  "ipaSourceUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/source.json",
+  "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
   "changelog": "v12.34 Pro: Motor OTA Pro v2 activo (Core JS, UX, DC #2, Real Meter, Hook y Config remoto con validación SHA-256 + sintaxis JS + auto-rollback) y fuente IPA 1-toque.",
   "updatedAt": "2026-12-31T19:24:25Z",
   "files": {}
