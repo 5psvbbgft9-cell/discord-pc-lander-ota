@@ -1,0 +1,776 @@
+            (() => {
+                "use strict";
+                if (window.__landerMountRealMeterV123) return;
+
+                let peakHoldDb = -60.0;
+                let peakHoldAt = 0;
+
+                function injectMeterCSS() {
+                    if (document.getElementById("lander-real-meter-css")) return;
+                    const st = document.createElement("style");
+                    st.id = "lander-real-meter-css";
+                    st.textContent = `
+                        #lander-real-meter {
+                            margin: 5px 8px 6px 8px;
+                            padding: 8px 10px 7px 10px;
+                            border-radius: 12px;
+                            background: linear-gradient(180deg, rgba(16, 20, 29, 0.96), rgba(9, 12, 18, 0.96));
+                            border: 1px solid rgba(255, 255, 255, 0.11);
+                            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+                            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+                            color: #eef2ff;
+                            box-sizing: border-box;
+                            flex-shrink: 0;
+                            user-select: none;
+                            -webkit-user-select: none;
+                        }
+                        #yex-root.ym-min #lander-real-meter,
+                        #yex-root.ym-min #lander-over0-bar {
+                            display: none !important;
+                        }
+                        #lander-real-meter .lrm-top {
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            gap: 6px;
+                            margin-bottom: 5px;
+                        }
+                        #lander-real-meter .lrm-pill {
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 6px;
+                            padding: 3px 8px;
+                            border-radius: 999px;
+                            font-size: 9.5px;
+                            font-weight: 800;
+                            letter-spacing: 0.45px;
+                            text-transform: uppercase;
+                            background: rgba(56, 189, 248, 0.16);
+                            border: 1px solid rgba(56, 189, 248, 0.50);
+                            color: #7dd3fc;
+                            white-space: nowrap;
+                            cursor: pointer;
+                            -webkit-tap-highlight-color: transparent;
+                        }
+                        #lander-real-meter .lrm-pill.safari {
+                            background: rgba(56, 189, 248, 0.16);
+                            border-color: rgba(56, 189, 248, 0.52);
+                            color: #7dd3fc;
+                        }
+                        #lander-real-meter .lrm-pill.live {
+                            background: rgba(34, 197, 94, 0.18);
+                            border-color: rgba(34, 197, 94, 0.58);
+                            color: #86efac;
+                        }
+                        #lander-real-meter .lrm-pill.wait {
+                            background: rgba(245, 158, 11, 0.18);
+                            border-color: rgba(245, 158, 11, 0.55);
+                            color: #fde68a;
+                        }
+                        #lander-real-meter .lrm-dot {
+                            width: 6px;
+                            height: 6px;
+                            border-radius: 50%;
+                            background: currentColor;
+                            box-shadow: 0 0 8px currentColor;
+                        }
+                        #lander-real-meter .lrm-chips {
+                            display: flex;
+                            align-items: center;
+                            gap: 4px;
+                        }
+                        #lander-real-meter .lrm-chip {
+                            padding: 2px 6px;
+                            border-radius: 6px;
+                            font-size: 8.5px;
+                            font-weight: 800;
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                            background: rgba(255, 255, 255, 0.06);
+                            border: 1px solid rgba(255, 255, 255, 0.10);
+                            color: rgba(226, 232, 240, 0.72);
+                        }
+                        #lander-real-meter .lrm-chip.ok {
+                            background: rgba(56, 189, 248, 0.16);
+                            border-color: rgba(56, 189, 248, 0.45);
+                            color: #7dd3fc;
+                        }
+                        #lander-real-meter .lrm-rst {
+                            cursor: pointer;
+                            padding: 2px 6px;
+                            border-radius: 6px;
+                            font-size: 8.5px;
+                            font-weight: 800;
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                            background: rgba(255, 255, 255, 0.08);
+                            border: 1px solid rgba(255, 255, 255, 0.14);
+                            color: #e2e8f0;
+                        }
+                        #lander-real-meter .lrm-nums {
+                            display: flex;
+                            align-items: baseline;
+                            justify-content: space-between;
+                            gap: 8px;
+                            margin-bottom: 5px;
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                        }
+                        #lander-real-meter .lrm-tx {
+                            font-size: 16px;
+                            font-weight: 900;
+                            letter-spacing: -0.3px;
+                            color: #f8fafc;
+                            font-variant-numeric: tabular-nums;
+                        }
+                        #lander-real-meter .lrm-tx.over {
+                            color: #38bdf8;
+                            text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+                        }
+                        #lander-real-meter .lrm-sub {
+                            font-size: 9px;
+                            font-weight: 700;
+                            color: rgba(148, 163, 184, 0.92);
+                            font-variant-numeric: tabular-nums;
+                            text-align: right;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                            white-space: nowrap;
+                            max-width: 66%;
+                        }
+                        #lander-real-meter .lrm-track {
+                            position: relative;
+                            height: 11px;
+                            border-radius: 999px;
+                            background: rgba(255, 255, 255, 0.07);
+                            border: 1px solid rgba(255, 255, 255, 0.09);
+                            overflow: hidden;
+                        }
+                        #lander-real-meter .lrm-fill-lo {
+                            position: absolute;
+                            top: 0; left: 0; bottom: 0;
+                            width: 0%;
+                            background: linear-gradient(90deg, #16a34a 0%, #22c55e 72%, #eab308 100%);
+                            transition: width 70ms linear;
+                        }
+                        #lander-real-meter .lrm-fill-hi {
+                            position: absolute;
+                            top: 0; left: 66.67%; bottom: 0;
+                            width: 0%;
+                            background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 55%, #c084fc 100%);
+                            box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+                            transition: width 70ms linear;
+                        }
+                        #lander-real-meter .lrm-zero {
+                            position: absolute;
+                            top: 0; bottom: 0;
+                            left: 66.67%;
+                            width: 2px;
+                            background: #ffffff;
+                            box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+                            z-index: 3;
+                        }
+                        #lander-real-meter .lrm-pk {
+                            position: absolute;
+                            top: 0; bottom: 0;
+                            left: 0%;
+                            width: 2px;
+                            background: #38bdf8;
+                            z-index: 4;
+                            opacity: 0;
+                            transition: left 80ms linear;
+                        }
+                        #lander-real-meter .lrm-scale {
+                            display: flex;
+                            justify-content: space-between;
+                            margin-top: 4px;
+                            font-size: 8.5px;
+                            font-weight: 700;
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                            color: rgba(148, 163, 184, 0.78);
+                        }
+                        #lander-real-meter .lrm-scale .z {
+                            color: #ffffff;
+                            font-weight: 900;
+                        }
+                        #lander-real-meter .lrm-scale .ov {
+                            color: #38bdf8;
+                        }
+                        .lander-legacy-hidden {
+                            display: none !important;
+                        }
+                        #mp3SeekWrap, #mp3SeekWrap2, #mp3SeekBox1, #mp3SeekBox2 {
+                            display: none !important;
+                        }
+                        /* v12.32 Native-matching inline MP3 seek row inside original REPRODUCTOR A / B (zero overflow!) */
+                        .lander-mp3-seek-row {
+                            display: flex !important;
+                            flex-direction: column !important;
+                            gap: 6px !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                            overflow: hidden !important;
+                            margin: 0 0 6px 0 !important;
+                            padding: 8px 10px !important;
+                            border-radius: 10px !important;
+                            background: rgba(var(--ym-card-rgb, 255, 255, 255), var(--ym-card-op, 0.06)) !important;
+                            border: 1px solid rgba(var(--ym-bdr-rgb, 255, 255, 255), 0.10) !important;
+                            user-select: none;
+                            -webkit-user-select: none;
+                            touch-action: pan-y;
+                        }
+                        .lander-mp3-seek-top {
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            gap: 6px;
+                            width: 100%;
+                            min-width: 0;
+                            box-sizing: border-box;
+                        }
+                        .lander-mp3-seek-lbl {
+                            font-size: 11px;
+                            font-weight: 500;
+                            color: var(--ym-txt, #f1f5f9);
+                            opacity: 0.9;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                        }
+                        .lander-mp3-seek-time {
+                            flex-shrink: 0;
+                            font-size: 10px;
+                            font-weight: 700;
+                            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                            font-variant-numeric: tabular-nums;
+                            color: var(--ym-txt, #f8fafc);
+                            background: rgba(0, 0, 0, 0.34);
+                            border: 1px solid rgba(255, 255, 255, 0.10);
+                            border-radius: 6px;
+                            padding: 2px 6px;
+                            white-space: nowrap;
+                        }
+                        .lander-mp3-seek-range {
+                            -webkit-appearance: none !important;
+                            appearance: none !important;
+                            display: block !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                            height: 4px !important;
+                            border-radius: 999px !important;
+                            background: rgba(255, 255, 255, 0.22) !important;
+                            outline: none !important;
+                            margin: 4px 0 2px 0 !important;
+                            padding: 0 !important;
+                            cursor: pointer;
+                            touch-action: none;
+                        }
+                        .lander-mp3-seek-range:disabled {
+                            opacity: 0.42;
+                            cursor: default;
+                        }
+                        .lander-mp3-seek-range::-webkit-slider-thumb {
+                            -webkit-appearance: none !important;
+                            appearance: none !important;
+                            width: 16px !important;
+                            height: 16px !important;
+                            border-radius: 50% !important;
+                            background: #ffffff !important;
+                            border: none !important;
+                            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+                            cursor: pointer;
+                        }
+                    `;
+                    (document.head || document.documentElement).appendChild(st);
+                }
+
+                function hideLegacyMeterAndButtons() {
+                    const root = document.getElementById("yex-root");
+                    if (!root) return;
+                    const oldMeter = document.getElementById("micLevelMeter");
+                    if (oldMeter) oldMeter.classList.add("lander-legacy-hidden");
+                    const oldOver0 = document.getElementById("lander-over0-bar");
+                    if (oldOver0) oldOver0.classList.add("lander-legacy-hidden");
+                    const nodes = root.querySelectorAll("button, div, span, p");
+                    for (let i = 0; i < nodes.length; i++) {
+                        const el = nodes[i];
+                        if (!el || el.id === "lander-real-meter") continue;
+                        if (el.closest("#lander-real-meter, .ym-hdr, .ym-pill, .ym-acts, .ym-pbtns")) continue;
+                        const txt = (el.textContent || "").trim();
+                        if (!txt || txt.length > 260) continue;
+                        const isLegacyBtn = el.tagName === "BUTTON" && (/Probar\s+Native\s+UDP/i.test(txt) || /sin\s+romper\s+VC/i.test(txt));
+                        const isLegacyWarn = (
+                            (/L[IÍ]MITE\s+WEBKIT/i.test(txt) || /Side-tap:/i.test(txt) || /Fallback:\s*ws_close/i.test(txt) || /DAVE-SAFE/i.test(txt)) &&
+                            el.children.length <= 4
+                        );
+                        const isLegacyScale = (
+                            txt.indexOf("-60") !== -1 && txt.indexOf("0 dB") !== -1 && (txt.indexOf("+12") !== -1 || txt.indexOf("OPUS +") !== -1) &&
+                            el.children.length <= 16
+                        );
+                        if (isLegacyBtn || isLegacyWarn || isLegacyScale) {
+                            el.classList.add("lander-legacy-hidden");
+                        }
+                    }
+                }
+
+                function placeMeterAfterHeader(root, box) {
+                    const hdr = root.querySelector(".ym-hdr");
+                    if (hdr && hdr.parentNode) {
+                        if (box.previousElementSibling !== hdr) {
+                            hdr.parentNode.insertBefore(box, hdr.nextSibling);
+                        }
+                        return true;
+                    }
+                    const body = root.querySelector(".ym-body, .ym-main");
+                    if (body && body.parentNode) {
+                        if (box.nextElementSibling !== body) {
+                            body.parentNode.insertBefore(box, body);
+                        }
+                        return true;
+                    }
+                    if (!box.parentNode) {
+                        root.appendChild(box);
+                    }
+                    return false;
+                }
+
+                function ensureMinClearOfTopPills(rEl) {
+                    if (!rEl) return;
+                    try {
+                        const pill = rEl.querySelector(".ym-pill");
+                        if (pill && !pill.__landerTapReopen) {
+                            pill.__landerTapReopen = true;
+                            pill.addEventListener("click", (ev) => {
+                                if (ev && ev.target && ev.target.closest && ev.target.closest("button")) return;
+                                const exp = rEl.querySelector("#ym-p-exp");
+                                if (exp && typeof exp.click === "function") exp.click();
+                            });
+                        }
+                        if (rEl.classList && rEl.classList.contains("ym-min")) {
+                            const curTop = parseFloat(rEl.style.top);
+                            const curLeft = parseFloat(rEl.style.left);
+                            const rect = (typeof rEl.getBoundingClientRect === "function") ? rEl.getBoundingClientRect() : null;
+                            const topPx = isFinite(curTop) ? curTop : (rect ? rect.top : 0);
+                            const leftPx = isFinite(curLeft) ? curLeft : (rect ? rect.left : 0);
+                            // Keep minimized pill clear of top-left DC 1 / +DC 2 switcher (zIndex 9998 at y:8..48, x:8..210)
+                            if (topPx < 58 && leftPx < 225) {
+                                rEl.style.top = "60px";
+                                if (typeof window.__landerResetStealthRectCache === "function") {
+                                    window.__landerResetStealthRectCache();
+                                }
+                                if (typeof window.__landerReportStealthRects === "function") {
+                                    window.__landerReportStealthRects(true);
+                                }
+                            }
+                        }
+                    } catch (_) {}
+                }
+
+                // v12.32 Native-styled Inline MP3 Seek State & Helpers (inside original MP3 tab, 100% OTA-proof!)
+                const spState = {
+                    s1: { loaded: false, name: "", pos: 0, dur: 0, playing: false, dragging: false, dragSec: 0, seekLockUntil: 0, lastTickAt: 0 },
+                    s2: { loaded: false, name: "", pos: 0, dur: 0, playing: false, dragging: false, dragSec: 0, seekLockUntil: 0, lastTickAt: 0 }
+                };
+
+                function fmtTimeMp3(sec) {
+                    if (!isFinite(sec) || sec < 0) sec = 0;
+                    const s = Math.floor(sec);
+                    const hrs = Math.floor(s / 3600);
+                    const mins = Math.floor((s % 3600) / 60);
+                    const rem = s % 60;
+                    const pad = (n) => (n < 10 ? "0" + n : "" + n);
+                    return hrs > 0 ? (hrs + ":" + pad(mins) + ":" + pad(rem)) : (mins + ":" + pad(rem));
+                }
+
+                function postStealthBridge(payload) {
+                    try {
+                        const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.stealthHookBridge;
+                        if (h) h.postMessage(payload);
+                    } catch (_) {}
+                }
+
+                function renderInlineMp3Slot(slot) {
+                    const tr = slot === 2 ? spState.s2 : spState.s1;
+                    const rng = document.getElementById("lander-mp3-range-" + slot);
+                    const timeEl = document.getElementById("lander-mp3-time-" + slot);
+                    if (!rng && !timeEl) return;
+
+                    const dur = (isFinite(tr.dur) && tr.dur > 0.1) ? tr.dur : 0;
+                    const dispPos = tr.dragging ? tr.dragSec : Math.max(0, dur > 0 ? Math.min(dur, tr.pos) : tr.pos);
+                    const pct = dur > 0.1 ? Math.max(0, Math.min(100, (dispPos / dur) * 100)) : 0;
+
+                    if (rng) {
+                        rng.disabled = !(tr.loaded && dur > 0.1);
+                        rng.max = String(dur > 0.1 ? dur.toFixed(2) : 100);
+                        if (!tr.dragging) {
+                            rng.value = String(dur > 0.1 ? dispPos.toFixed(2) : 0);
+                        }
+                        rng.style.background = "linear-gradient(90deg, rgba(255,255,255,0.88) " + pct.toFixed(1) + "%, rgba(255,255,255,0.22) " + pct.toFixed(1) + "%)";
+                    }
+                    if (timeEl) {
+                        timeEl.textContent = fmtTimeMp3(dispPos) + " / " + (dur > 0.1 ? fmtTimeMp3(dur) : "0:00");
+                    }
+                }
+
+                function renderAllInlineMp3Seek() {
+                    renderInlineMp3Slot(1);
+                    renderInlineMp3Slot(2);
+                }
+
+                function commitInlineMp3Seek(slot, targetSec) {
+                    const tr = slot === 2 ? spState.s2 : spState.s1;
+                    if (!tr.loaded) return;
+                    const dur = (isFinite(tr.dur) && tr.dur > 0.1) ? tr.dur : 0;
+                    const clamped = Math.max(0, dur > 0.2 ? Math.min(dur - 0.15, targetSec) : targetSec);
+                    tr.pos = clamped;
+                    tr.dragSec = clamped;
+                    tr.seekLockUntil = Date.now() + 1350;
+                    tr.lastTickAt = Date.now();
+                    renderInlineMp3Slot(slot);
+                    postStealthBridge({ action: "seekMp3", slot: slot, seconds: clamped });
+                }
+
+                function mountInlineMp3SeekBars() {
+                    const oldCard = document.getElementById("lander-spotify-mp3");
+                    if (oldCard) {
+                        try { oldCard.remove(); } catch (_) {}
+                    }
+                    [[1, "btnPlayMp3"], [2, "btnPlayMp32"]].forEach(([slot, playBtnId]) => {
+                        const rowId = "lander-mp3-seek-" + slot;
+                        const playBtn = document.getElementById(playBtnId);
+                        if (!playBtn || !playBtn.parentNode || !playBtn.parentNode.parentNode) return;
+                        const btnRow = playBtn.parentNode;
+                        let box = document.getElementById(rowId);
+                        if (!box) {
+                            box = document.createElement("div");
+                            box.id = rowId;
+                            box.className = "yx-row lander-mp3-seek-row";
+                            box.innerHTML = `
+                                <div class="lander-mp3-seek-top">
+                                    <span class="lander-mp3-seek-lbl">Tiempo</span>
+                                    <span class="lander-mp3-seek-time" id="lander-mp3-time-${slot}">0:00 / 0:00</span>
+                                </div>
+                                <input type="range" class="lander-mp3-seek-range" id="lander-mp3-range-${slot}" min="0" max="100" step="0.1" value="0" disabled />
+                            `;
+                            const stopProp = (ev) => { ev.stopPropagation(); };
+                            box.addEventListener("pointerdown", stopProp);
+                            box.addEventListener("touchstart", stopProp, { passive: true });
+                            box.addEventListener("mousedown", stopProp);
+
+                            const rng = box.querySelector("#lander-mp3-range-" + slot);
+                            if (rng) {
+                                const tr = slot === 2 ? spState.s2 : spState.s1;
+                                const startDrag = (ev) => {
+                                    ev.stopPropagation();
+                                    if (rng.disabled) return;
+                                    tr.dragging = true;
+                                    tr.dragSec = parseFloat(rng.value) || 0;
+                                    renderInlineMp3Slot(slot);
+                                };
+                                const moveDrag = (ev) => {
+                                    ev.stopPropagation();
+                                    if (rng.disabled) return;
+                                    tr.dragging = true;
+                                    tr.dragSec = parseFloat(rng.value) || 0;
+                                    renderInlineMp3Slot(slot);
+                                };
+                                const endDrag = (ev) => {
+                                    ev.stopPropagation();
+                                    if (!tr.dragging) return;
+                                    const v = parseFloat(rng.value) || 0;
+                                    tr.dragging = false;
+                                    commitInlineMp3Seek(slot, v);
+                                };
+                                rng.addEventListener("pointerdown", startDrag);
+                                rng.addEventListener("touchstart", startDrag, { passive: true });
+                                rng.addEventListener("input", moveDrag);
+                                rng.addEventListener("change", endDrag);
+                                rng.addEventListener("pointerup", endDrag);
+                                rng.addEventListener("touchend", endDrag);
+                            }
+                        }
+                        if (box.previousElementSibling !== btnRow) {
+                            btnRow.parentNode.insertBefore(box, btnRow.nextSibling);
+                        }
+                        renderInlineMp3Slot(slot);
+                    });
+                }
+
+                // Smooth 250ms elapsed timer interpolation while playing (zero work when paused/hidden!)
+                if (!window.__landerSpotifyClockIv) {
+                    window.__landerSpotifyClockIv = setInterval(() => {
+                        if (document.hidden) return;
+                        const now = Date.now();
+                        [1, 2].forEach((slot) => {
+                            const tr = slot === 2 ? spState.s2 : spState.s1;
+                            if (tr.dragging || !tr.loaded || !tr.playing) return;
+                            const dt = tr.lastTickAt > 0 ? Math.min(0.6, Math.max(0.05, (now - tr.lastTickAt) / 1000.0)) : 0.25;
+                            tr.lastTickAt = now;
+                            tr.pos = (tr.pos || 0) + dt;
+                            if (tr.dur > 0.1 && tr.pos > tr.dur) {
+                                tr.pos = tr.pos % tr.dur;
+                            }
+                            renderInlineMp3Slot(slot);
+                        });
+                    }, 250);
+                }
+
+                function mountRealMeter() {
+                    injectMeterCSS();
+                    const root = document.getElementById("yex-root");
+                    if (!root) return;
+                    hideLegacyMeterAndButtons();
+                    let box = document.getElementById("lander-real-meter");
+                    if (box) {
+                        placeMeterAfterHeader(root, box);
+                        mountInlineMp3SeekBars();
+                        ensureMinClearOfTopPills(root);
+                        return;
+                    }
+
+                    box = document.createElement("div");
+                    box.id = "lander-real-meter";
+                    box.innerHTML = `
+                        <div class="lrm-top">
+                            <button type="button" class="lrm-pill safari" id="lrm-pill"><span class="lrm-dot"></span><span id="lrm-status">SAFARI REAL · 0 dB ⇄</span></button>
+                            <div class="lrm-chips">
+                                <span class="lrm-chip ok" id="lrm-rate">WEBRTC</span>
+                                <span class="lrm-chip" id="lrm-dave">DAVE</span>
+                                <button type="button" class="lrm-rst" id="lrm-rst">RST</button>
+                            </div>
+                        </div>
+                        <div class="lrm-nums">
+                            <span class="lrm-tx" id="lrm-tx">-inf dB</span>
+                            <span class="lrm-sub" id="lrm-sub">Voz limpia · Toca para Shakaz >0 dB</span>
+                        </div>
+                        <div class="lrm-track">
+                            <div class="lrm-fill-lo" id="lrm-lo"></div>
+                            <div class="lrm-fill-hi" id="lrm-hi"></div>
+                            <div class="lrm-zero"></div>
+                            <div class="lrm-pk" id="lrm-pk"></div>
+                        </div>
+                        <div class="lrm-scale">
+                            <span>-60</span><span>-24</span><span>-6</span><span class="z">0 dB</span><span class="ov">+12</span><span class="ov">+24</span><span class="ov">+30</span>
+                        </div>
+                    `;
+
+                    // Always place BELOW .ym-hdr ("by lander" + minimize/close buttons), NEVER above .ym-pill!
+                    placeMeterAfterHeader(root, box);
+                    mountInlineMp3SeekBars();
+                    ensureMinClearOfTopPills(root);
+
+                    if (!root.__landerMp3TabHooked) {
+                        root.__landerMp3TabHooked = true;
+                        root.addEventListener("click", () => {
+                            setTimeout(mountInlineMp3SeekBars, 40);
+                        }, { passive: true });
+                    }
+
+                    const modePill = document.getElementById("lrm-pill");
+                    if (modePill) {
+                        const stopProp = (e) => { e.stopPropagation(); };
+                        modePill.addEventListener("pointerdown", stopProp);
+                        modePill.addEventListener("touchstart", stopProp, { passive: true });
+                        modePill.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            postStealthBridge({ action: "toggleShakazUdp" });
+                        });
+                    }
+
+                    const rstBtn = document.getElementById("lrm-rst");
+                    if (rstBtn) {
+                        rstBtn.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            peakHoldDb = -60.0;
+                            peakHoldAt = 0;
+                            window.__landerNativeVoiceFallback = false;
+                            window.__landerNativeVoiceFallbackAt = 0;
+                            window.__landerLiveTxPeakDb = -80;
+                            window.__landerLiveTxRmsDb = -80;
+                            window.__landerLiveTxPeakAt = 0;
+                            if (window.__landerShakazTapStats) {
+                                window.__landerShakazTapStats.peakF32 = 0;
+                                window.__landerShakazTapStats.peakDb = -80;
+                                window.__landerShakazTapStats.peakAt = 0;
+                            }
+                        });
+                    }
+
+                    if (!root.__landerLegacyObs) {
+                        root.__landerLegacyObs = true;
+                        const reportMinState = () => {
+                            try {
+                                const minNow = root.classList.contains("ym-min");
+                                if (root.__landerLastMinSent !== minNow) {
+                                    root.__landerLastMinSent = minNow;
+                                    const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.stealthHookBridge;
+                                    if (h) h.postMessage({ action: "minimizedState", minimized: minNow });
+                                }
+                            } catch (_) {}
+                        };
+                        reportMinState();
+                        setTimeout(() => {
+                            hideLegacyMeterAndButtons();
+                            const cur = document.getElementById("lander-real-meter");
+                            if (cur) placeMeterAfterHeader(root, cur);
+                            ensureMinClearOfTopPills(root);
+                            reportMinState();
+                        }, 550);
+                        // v12.14: Observe ONLY #yex-root class changes (NEVER subtree+style, which re-scanned
+                        // the entire Hook DOM with querySelectorAll on every meter bar width frame!).
+                        const obs = new MutationObserver(() => {
+                            ensureMinClearOfTopPills(root);
+                            reportMinState();
+                        });
+                        obs.observe(root, { attributes: true, attributeFilter: ["class"] });
+                    }
+                }
+
+                window.__landerMountRealMeterV123 = mountRealMeter;
+
+                function readFiniteNum() {
+                    for (let i = 0; i < arguments.length; i++) {
+                        const v = arguments[i];
+                        if (typeof v === "number" && isFinite(v) && v > -79.5) return v;
+                    }
+                    return -60.0;
+                }
+
+                function updateSpotifySnap(mp3SnapJson, hookMeterJson) {
+                    mountRealMeter();
+                    try {
+                        let mSnap = {};
+                        try { mSnap = JSON.parse(mp3SnapJson || "{}"); } catch (_) {}
+                        let hPeek = {};
+                        try { hPeek = JSON.parse(hookMeterJson || "{}"); } catch (_) {}
+                        const now = Date.now();
+                        const applySlot = (key, hPlayKey, hPosKey, hDurKey) => {
+                            const src = mSnap && mSnap[key];
+                            const dst = spState[key];
+                            if (src && typeof src === "object") {
+                                dst.loaded = Boolean(src.loaded);
+                                if (src.name) dst.name = String(src.name);
+                                if (typeof src.dur === "number" && src.dur > 0) dst.dur = src.dur;
+                                const hPlaying = typeof hPeek[hPlayKey] === "boolean" ? hPeek[hPlayKey] : null;
+                                const nextPlay = (hPlaying !== null) ? Boolean(hPlaying || src.playing) : Boolean(src.playing);
+                                dst.playing = nextPlay;
+                                const lockActive = now < (dst.seekLockUntil || 0);
+                                if (!dst.dragging && !lockActive) {
+                                    const nativePos = (typeof src.pos === "number" && isFinite(src.pos)) ? src.pos : 0;
+                                    const hookPos = (typeof hPeek[hPosKey] === "number" && isFinite(hPeek[hPosKey]) && hPeek[hPosKey] > 0) ? hPeek[hPosKey] : null;
+                                    dst.pos = (hookPos !== null && !src.playing) ? hookPos : nativePos;
+                                }
+                                if (typeof hPeek[hDurKey] === "number" && hPeek[hDurKey] > 0 && dst.dur <= 0) {
+                                    dst.dur = hPeek[hDurKey];
+                                }
+                                dst.lastTickAt = now;
+                            }
+                        };
+                        applySlot("s1", "isMp3Playing", "mp3Pos", "mp3Dur");
+                        applySlot("s2", "isMp3Playing2", "mp3Pos2", "mp3Dur2");
+                        renderAllInlineMp3Seek();
+                    } catch (_) {}
+                }
+                window.__landerUpdateSpotifySnapV1230 = updateSpotifySnap;
+
+                window.__landerUpdateRealMeterV123 = function (nativeJson, nativeReady, nativeActive, hookMeterJson, nativeDiag, mp3SnapJson, shakazEnabled) {
+                    updateSpotifySnap(mp3SnapJson, hookMeterJson);
+                    const pill = document.getElementById("lrm-pill");
+                    const stEl = document.getElementById("lrm-status");
+                    const rateEl = document.getElementById("lrm-rate");
+                    const daveEl = document.getElementById("lrm-dave");
+                    const txEl = document.getElementById("lrm-tx");
+                    const subEl = document.getElementById("lrm-sub");
+                    const loEl = document.getElementById("lrm-lo");
+                    const hiEl = document.getElementById("lrm-hi");
+                    const pkEl = document.getElementById("lrm-pk");
+                    if (!pill || !txEl || !loEl || !hiEl) return;
+
+                    let n = {};
+                    try { n = JSON.parse(nativeJson || "{}"); } catch (_) {}
+                    let h = {};
+                    try { h = JSON.parse(hookMeterJson || "{}"); } catch (_) {}
+
+                    const wantShakaz = Boolean(shakazEnabled);
+                    const isSwitching = Boolean(h.switching);
+                    const isInVoice = Boolean(h.inVoice);
+                    const isLiveUDP = Boolean(wantShakaz && nativeReady);
+                    const isConnecting = Boolean(wantShakaz && !isLiveUDP && (nativeActive || isSwitching));
+                    const daveReady = Boolean(n.daveReady);
+                    const txPkts = Number(n.txPackets || 0);
+                    const rxPkts = Number(n.rxPackets || 0);
+
+                    const rawNativeDb = readFiniteNum(n.txPeakDb);
+                    const rawHookDb = readFiniteNum(h.txDb, h.shakazPeakDb, h.db, h.rmsDb);
+                    const realDb = isLiveUDP
+                        ? Math.max(-60.0, Math.min(30.1, rawNativeDb))
+                        : Math.max(-60.0, Math.min(0.0, rawHookDb));
+
+                    const now = Date.now();
+                    if (realDb >= peakHoldDb || (now - peakHoldAt) > 1600) {
+                        peakHoldDb = realDb;
+                        peakHoldAt = now;
+                    }
+
+                    pill.className = "lrm-pill " + (isLiveUDP ? "live" : (wantShakaz ? "wait" : "safari"));
+                    if (stEl) {
+                        if (isLiveUDP) {
+                            stEl.textContent = "SHAKAZ UDP · SIN LÍMITE ⇄";
+                        } else if (isConnecting) {
+                            stEl.textContent = "CONECTANDO SHAKAZ...";
+                        } else if (wantShakaz) {
+                            stEl.textContent = "SHAKAZ UDP · LISTO ⇄";
+                        } else if (isSwitching) {
+                            stEl.textContent = "VOLVIENDO A SAFARI...";
+                        } else {
+                            stEl.textContent = "SAFARI REAL · 0 dB ⇄";
+                        }
+                    }
+                    if (rateEl) {
+                        rateEl.textContent = wantShakaz ? "510k" : "WEBRTC";
+                    }
+                    if (daveEl) {
+                        daveEl.className = "lrm-chip" + ((isLiveUDP && daveReady) || !wantShakaz ? " ok" : "");
+                        daveEl.textContent = isLiveUDP ? (daveReady ? "DAVE OK" : "DAVE") : (wantShakaz ? "UDP" : "KRISP");
+                    }
+
+                    const fmtDb = (v) => (v <= -59.5) ? "-inf dB" : ((v > 0.05 ? "+" : "") + v.toFixed(1) + " dB");
+                    const fmtPk = (v) => (v <= -59.5) ? "-inf" : ((v > 0.05 ? "+" : "") + v.toFixed(1));
+
+                    const overZero = isLiveUDP && realDb > 0.2;
+                    txEl.className = "lrm-tx" + (overZero ? " over" : "");
+                    txEl.textContent = fmtDb(realDb);
+                    if (subEl) {
+                        const diagStr = String(nativeDiag || h.nativeFallback || n.lastError || "").trim();
+                        if (isLiveUDP) {
+                            subEl.textContent = "PEAK " + fmtPk(peakHoldDb) + " dB · TX " + txPkts + " / RX " + rxPkts;
+                        } else if (isConnecting) {
+                            subEl.textContent = "Reconectando canal a Shakaz +30 dB...";
+                        } else if (!wantShakaz) {
+                            subEl.textContent = isSwitching
+                                ? "Reconectando canal a Safari WebRTC..."
+                                : ("PEAK " + fmtPk(peakHoldDb) + " dB · Voz Safari (Toca: Shakaz)");
+                        } else if (diagStr) {
+                            subEl.textContent = "PK " + fmtPk(peakHoldDb) + " · " + diagStr.slice(0, 28);
+                        } else if (isInVoice) {
+                            subEl.textContent = "Toca 2 veces o reconecta canal para +30 dB";
+                        } else {
+                            subEl.textContent = "Entra a voz para activar +30 dB";
+                        }
+                    }
+
+                    const loPct = Math.max(0, Math.min(66.67, ((Math.min(0, realDb) + 60.0) / 60.0) * 66.67));
+                    const hiPct = (isLiveUDP && realDb > 0) ? Math.max(0, Math.min(33.33, (realDb / 30.0) * 33.33)) : 0;
+                    loEl.style.width = loPct.toFixed(1) + "%";
+                    hiEl.style.width = hiPct.toFixed(1) + "%";
+
+                    if (pkEl) {
+                        const pkPos = Math.max(0, Math.min(99.2, ((peakHoldDb + 60.0) / 90.0) * 100.0));
+                        pkEl.style.left = pkPos.toFixed(1) + "%";
+                        pkEl.style.opacity = (peakHoldDb > -58.0) ? "0.95" : "0";
+                    }
+                };
+
+                setTimeout(mountRealMeter, 120);
+                setTimeout(mountRealMeter, 500);
+                setTimeout(mountRealMeter, 1200);
+            })();

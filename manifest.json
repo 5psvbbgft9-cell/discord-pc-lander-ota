@@ -1,11 +1,42 @@
 {
   "schema": 2,
-  "otaVersion": "12.34.0",
+  "otaVersion": "12.35.0",
   "minNativeVersion": "12.34.0",
-  "latestNativeVersion": "12.34.0",
+  "latestNativeVersion": "12.35.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "v12.34 Pro: Motor OTA Pro v2 activo (Core JS, UX, DC #2, Real Meter, Hook y Config remoto con validación SHA-256 + sintaxis JS + auto-rollback) y fuente IPA 1-toque.",
-  "updatedAt": "2026-12-31T19:24:25Z",
-  "files": {}
+  "changelog": "v12.35 Pro: Voz 100% Safari sin audífonos (Direct Hardware Passthrough), fix Error 3002/-inf con auto-recuperación, Atajos de teclado personalizados + PTT táctil + Actividad de juegos PC.",
+  "updatedAt": "2026-12-31T20:22:54Z",
+  "files": {
+    "identityJs": {
+      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
+      "sha256": "ae11c703dcb6c4c720774ee2d7f97773354f02032e9ec57bab76f16891889fd1",
+      "minBytes": 5000,
+      "optional": false
+    },
+    "uxJs": {
+      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/desktop_ux.js",
+      "sha256": "31b8e93ed9e7a8d952759332d813e6ecd5e82f6a00d162de1c62713c2a0e3233",
+      "minBytes": 1000,
+      "optional": false
+    },
+    "cleanMultiJs": {
+      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/clean_multi_bootstrap.js",
+      "sha256": "47376a418fb1c17fca49317daa6909561504814d1ad67bfb5f48de6e0d245b0b",
+      "minBytes": 500,
+      "optional": false
+    },
+    "stealthMeterJs": {
+      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/stealth_meter.js",
+      "sha256": "34d2fa6c5fdd4f3476b1d37f33ac14c49fab74466997a056e1c3ea18a5cf3ea7",
+      "minBytes": 500,
+      "optional": false
+    },
+    "hook": {
+      "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
+      "sha256": "3b905d65ff237c7f1eda38c34936c3932618e62ff60b56fd7bd5c3ae5399e4ec",
+      "minBytes": 5000,
+      "optional": false
+    }
+  }
 }

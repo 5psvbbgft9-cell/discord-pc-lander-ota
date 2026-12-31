@@ -1,0 +1,450 @@
+        (() => {
+            "use strict";
+            if (window.__landerCleanMultiInstalled) return;
+            window.__landerCleanMultiInstalled = true;
+            window.__landerCleanMultiBg = false;
+            const host = (window.location && window.location.hostname || "").toLowerCase();
+            const isDiscordHost =
+                host === "discord.com" ||
+                host.endsWith(".discord.com") ||
+                host === "discordapp.com" ||
+                host.endsWith(".discordapp.com");
+            if (!isDiscordHost) return;
+
+            // 1. Keep iOS WebKit AudioSession on mixable "ambient" (never exclusive playback) (matches DC #1 A2DP Split -> 48kHz Stereo A2DP + iPhone mic)
+            function ensureAmbientMixSession() {
+                try {
+                    if (navigator.audioSession && typeof navigator.audioSession === "object" && navigator.audioSession.type !== "ambient") {
+                        navigator.audioSession.type = "ambient";
+                    }
+                } catch (_) {}
+            }
+            ensureAmbientMixSession();
+
+            // 2. Keep document visibility permanently "visible" so Discord Web never pauses remote audio in background
+            try {
+                Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+                Object.defineProperty(document, "webkitHidden", { configurable: true, get: () => false });
+                Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+                Object.defineProperty(document, "webkitVisibilityState", { configurable: true, get: () => "visible" });
+                if (typeof document.hasFocus === "function") {
+                    document.hasFocus = () => true;
+                }
+            } catch (_) {}
+            const origDocAdd = Document.prototype.addEventListener;
+            Document.prototype.addEventListener = function(type, listener, options) {
+                if (type === "visibilitychange" || type === "webkitvisibilitychange") return;
+                return origDocAdd.call(this, type, listener, options);
+            };
+            const origWinAdd = Window.prototype.addEventListener;
+            Window.prototype.addEventListener = function(type, listener, options) {
+                if (type === "pagehide" || type === "freeze") return;
+                return origWinAdd.call(this, type, listener, options);
+            };
+
+            // 2b. v12.27 Dual-DC 4Hz Background rAF Throttle (~93% less CPU/GPU while viewing DC #1, ZERO WebRTC cut!)
+            try {
+                const origRAF = window.requestAnimationFrame;
+                const origCAF = window.cancelAnimationFrame;
+                if (typeof origRAF === "function") {
+                    const bgTimers = new Map();
+                    let bgSeq = 1;
+                    window.requestAnimationFrame = function(cb) {
+                        if (window.__landerCleanMultiBg && typeof cb === "function") {
+                            const id = 0x40000000 | (bgSeq++ & 0x0fffffff);
+                            const tid = setTimeout(() => {
+                                bgTimers.delete(id);
+                                try { cb(performance.now()); } catch (_) {}
+                            }, 250);
+                            bgTimers.set(id, tid);
+                            return id;
+                        }
+                        return origRAF.call(window, cb);
+                    };
+                    if (typeof origCAF === "function") {
+                        window.cancelAnimationFrame = function(id) {
+                            const tid = bgTimers.get(id);
+                            if (tid !== undefined) {
+                                clearTimeout(tid);
+                                bgTimers.delete(id);
+                                return;
+                            }
+                            return origCAF.call(window, id);
+                        };
+                    }
+                }
+            } catch (_) {}
+
+            // 3. UNIFIED-PLAN ALL-SECTIONS HI-FI STEREO OPUS SDP + 60ms NETEQ ANTI-PLC JITTER BUFFER (v11.12.9)
+            function mungeDC2StereoSDP(sdp) {
+                if (typeof sdp !== "string" || !sdp) return sdp;
+                const sep = sdp.indexOf("\r\n") !== -1 ? "\r\n" : "\n";
+                const lines = sdp.split(/\r?\n/);
+                const sections = [];
+                let cur = [];
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i].indexOf("m=") === 0 && cur.length) {
+                        sections.push(cur);
+                        cur = [];
+                    }
+                    cur.push(lines[i]);
+                }
+                if (cur.length) sections.push(cur);
+                let changed = false;
+                for (let s = 0; s < sections.length; s++) {
+                    let sec = sections[s];
+                    if (!sec.length || sec[0].indexOf("m=audio") !== 0) continue;
+                    const opusPayloads = [];
+                    const sec2 = [];
+                    for (let j = 0; j < sec.length; j++) {
+                        if (sec[j].indexOf("b=AS:") === 0 || sec[j].indexOf("b=TIAS:") === 0) {
+                            changed = true;
+                            continue;
+                        }
+                        const rm = sec[j].match(/^a=rtpmap:(\d+)\s+opus\/48000(?:\/(\d+))?(?:\s|$)/i);
+                        if (rm) {
+                            if (opusPayloads.indexOf(rm[1]) === -1) opusPayloads.push(rm[1]);
+                            if (rm[2] !== "2") {
+                                sec[j] = sec[j].replace(/opus\/48000(?:\/\d+)?/i, "opus/48000/2");
+                                changed = true;
+                            }
+                        }
+                        sec2.push(sec[j]);
+                    }
+                    sec = sec2;
+                    sections[s] = sec;
+                    for (let p = 0; p < opusPayloads.length; p++) {
+                        const pl = opusPayloads[p];
+                        const prefix = "a=fmtp:" + pl + " ";
+                        let fIdx = -1;
+                        for (let k = 0; k < sec.length; k++) {
+                            if (sec[k].indexOf(prefix) === 0) { fIdx = k; break; }
+                        }
+                        if (fIdx !== -1) {
+                            const body = sec[fIdx].slice(prefix.length);
+                            const hasStereo = /(?:^|;)\s*stereo=1(?:\s*;|$)/i.test(body);
+                            const hasSprop = /(?:^|;)\s*sprop-stereo=1(?:\s*;|$)/i.test(body);
+                            const hasNoDtx = /(?:^|;)\s*usedtx=0(?:\s*;|$)/i.test(body);
+                            const hasFec = /(?:^|;)\s*useinbandfec=1(?:\s*;|$)/i.test(body);
+                            const hasRate = /(?:^|;)\s*maxplaybackrate=48000(?:\s*;|$)/i.test(body);
+                            const hasBitrate = /(?:^|;)\s*maxaveragebitrate=510000(?:\s*;|$)/i.test(body);
+                            if (!hasStereo || !hasSprop || !hasNoDtx || !hasFec || !hasRate || !hasBitrate) {
+                                const clean = body
+                                    .replace(/(?:^|;)\s*stereo=\d+/ig, "")
+                                    .replace(/(?:^|;)\s*sprop-stereo=\d+/ig, "")
+                                    .replace(/(?:^|;)\s*usedtx=\d+/ig, "")
+                                    .replace(/(?:^|;)\s*useinbandfec=\d+/ig, "")
+                                    .replace(/(?:^|;)\s*maxplaybackrate=\d+/ig, "")
+                                    .replace(/(?:^|;)\s*maxaveragebitrate=\d+/ig, "")
+                                    .replace(/^[\s;]+|[\s;]+$/g, "")
+                                    .replace(/;\s*;+/g, ";");
+                                sec[fIdx] = prefix + (clean ? clean + ";" : "") + "stereo=1;sprop-stereo=1;usedtx=0;useinbandfec=1;maxplaybackrate=48000;maxaveragebitrate=510000";
+                                changed = true;
+                            }
+                        } else {
+                            for (let r = 0; r < sec.length; r++) {
+                                if (sec[r].indexOf("a=rtpmap:" + pl + " ") === 0) {
+                                    sec.splice(r + 1, 0, prefix + "minptime=10;useinbandfec=1;usedtx=0;stereo=1;sprop-stereo=1;maxplaybackrate=48000;maxaveragebitrate=510000");
+                                    changed = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!changed) return sdp;
+                const flat = [];
+                for (let x = 0; x < sections.length; x++) {
+                    for (let y = 0; y < sections[x].length; y++) flat.push(sections[x][y]);
+                }
+                return flat.join(sep);
+            }
+            function patchDC2Desc(desc) {
+                try {
+                    if (desc && typeof desc.sdp === "string" && desc.type !== "rollback") {
+                        const patched = mungeDC2StereoSDP(desc.sdp);
+                        if (patched && patched !== desc.sdp) return { type: desc.type, sdp: patched };
+                    }
+                } catch (_) {}
+                return desc;
+            }
+            const dc2LivePCs = new Set();
+            function stabilizeAudioReceivers(pc) {
+                try {
+                    if (!pc || typeof pc.getReceivers !== "function") return;
+                    if (pc.connectionState === "closed" || pc.signalingState === "closed") { dc2LivePCs.delete(pc); return; }
+                    dc2LivePCs.add(pc);
+                    if (!pc.__landerDC2TrackStabBound) {
+                        pc.__landerDC2TrackStabBound = true;
+                        try {
+                            pc.addEventListener("track", () => stabilizeAudioReceivers(pc));
+                            pc.addEventListener("connectionstatechange", () => {
+                                if (pc.connectionState === "closed" || pc.connectionState === "failed") dc2LivePCs.delete(pc);
+                                else if (pc.connectionState === "connected") stabilizeAudioReceivers(pc);
+                            });
+                        } catch (_) {}
+                    }
+                    const recs = pc.getReceivers();
+                    for (let i = 0; i < recs.length; i++) {
+                        const r = recs[i];
+                        if (!r || !r.track || r.track.kind !== "audio") continue;
+                        try {
+                            if ("jitterBufferTarget" in r && r.jitterBufferTarget !== 90) {
+                                r.jitterBufferTarget = 90;
+                            } else if ("playoutDelayHint" in r && r.playoutDelayHint !== 0.09) {
+                                r.playoutDelayHint = 0.09;
+                            }
+                        } catch (_) {}
+                    }
+                } catch (_) {}
+            }
+            function hookDC2PCProto(proto) {
+                if (!proto || proto.__landerDC2StereoSDPAll) return;
+                proto.__landerDC2StereoSDPAll = true;
+                const origSRD = proto.setRemoteDescription;
+                if (typeof origSRD === "function") {
+                    proto.setRemoteDescription = function(desc) {
+                        const self = this;
+                        const args = Array.prototype.slice.call(arguments);
+                        if (args[0]) args[0] = patchDC2Desc(args[0]);
+                        const res = origSRD.apply(self, args);
+                        if (res && typeof res.then === "function") {
+                            res.then(() => stabilizeAudioReceivers(self)).catch(() => {});
+                        } else {
+                            stabilizeAudioReceivers(self);
+                        }
+                        return res;
+                    };
+                }
+                const origSLD = proto.setLocalDescription;
+                if (typeof origSLD === "function") {
+                    proto.setLocalDescription = function(desc) {
+                        const args = Array.prototype.slice.call(arguments);
+                        if (!args[0]) {
+                            const self = this;
+                            const mk = (self.signalingState === "have-remote-offer" || self.signalingState === "have-local-pranswer")
+                                ? self.createAnswer() : self.createOffer();
+                            return mk.then((d) => origSLD.call(self, patchDC2Desc(d)));
+                        }
+                        args[0] = patchDC2Desc(args[0]);
+                        return origSLD.apply(this, args);
+                    };
+                }
+                ["createAnswer", "createOffer"].forEach((mName) => {
+                    const origM = proto[mName];
+                    if (typeof origM !== "function") return;
+                    proto[mName] = function() {
+                        const p = origM.apply(this, arguments);
+                        if (p && typeof p.then === "function") return p.then((d) => patchDC2Desc(d));
+                        return p;
+                    };
+                });
+            }
+            try {
+                if (typeof RTCPeerConnection !== "undefined" && RTCPeerConnection.prototype) hookDC2PCProto(RTCPeerConnection.prototype);
+                if (typeof webkitRTCPeerConnection !== "undefined" && webkitRTCPeerConnection.prototype) hookDC2PCProto(webkitRTCPeerConnection.prototype);
+            } catch (_) {}
+
+            // 4. ZERO-ACTIVE-AUDIOCONTEXT silent mic track (keeps silentCtx SUSPENDED -> 0 CoreAudio IO threads in DC #2)
+            let dc2SilentCtx = null;
+            let dc2SilentTrack = null;
+            function createZeroCpuSilentStream() {
+                try {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC && (!dc2SilentCtx || dc2SilentCtx.state === "closed")) {
+                        dc2SilentCtx = new AC({ latencyHint: "playback", sampleRate: 48000 });
+                    }
+                    if (dc2SilentCtx && (!dc2SilentTrack || dc2SilentTrack.readyState === "ended")) {
+                        const dest = dc2SilentCtx.createMediaStreamDestination();
+                        dc2SilentTrack = (dest.stream && dest.stream.getAudioTracks && dest.stream.getAudioTracks()[0]) || null;
+                    }
+                    if (dc2SilentCtx && dc2SilentCtx.state === "running") {
+                        dc2SilentCtx.suspend().catch(() => {});
+                    }
+                    if (dc2SilentTrack && dc2SilentTrack.readyState === "live") {
+                        const cloned = dc2SilentTrack.clone ? dc2SilentTrack.clone() : dc2SilentTrack;
+                        // v12.27: Keep track enabled=true on SUSPENDED AudioContext (0% CPU, zero Error 3002 recovery storm!)
+                        cloned.enabled = true;
+                        return new MediaStream([cloned]);
+                    }
+                } catch (_) {}
+                return new MediaStream();
+            }
+            try {
+                const md = navigator.mediaDevices;
+                if (md) {
+                    const origGUM = typeof md.getUserMedia === "function" ? md.getUserMedia.bind(md) : null;
+                    md.getUserMedia = function(constraints) {
+                        ensureAmbientMixSession();
+                        const wantsAudio = Boolean(constraints && constraints.audio);
+                        const wantsVideo = Boolean(constraints && constraints.video);
+                        if (wantsAudio && !wantsVideo) {
+                            return Promise.resolve(createZeroCpuSilentStream());
+                        }
+                        if (origGUM) return origGUM(constraints);
+                        return Promise.resolve(createZeroCpuSilentStream());
+                    };
+                    if (typeof md.enumerateDevices === "function") {
+                        const origEnum = md.enumerateDevices.bind(md);
+                        md.enumerateDevices = function() {
+                            return origEnum().then((list) => {
+                                const arr = Array.isArray(list) ? list.slice() : [];
+                                const hasIn = arr.some((d) => d && d.kind === "audioinput");
+                                const hasOut = arr.some((d) => d && d.kind === "audiooutput");
+                                if (!hasIn) {
+                                    arr.push({
+                                        deviceId: "default",
+                                        groupId: "clean-multi-in",
+                                        kind: "audioinput",
+                                        label: "Clean Multi (Solo Escuchar)",
+                                        toJSON: function() { return this; }
+                                    });
+                                }
+                                if (!hasOut) {
+                                    arr.push({
+                                        deviceId: "default",
+                                        groupId: "clean-multi-out",
+                                        kind: "audiooutput",
+                                        label: "Default Output",
+                                        toJSON: function() { return this; }
+                                    });
+                                }
+                                return arr;
+                            }).catch(() => []);
+                        };
+                    }
+                }
+            } catch (_) {}
+
+            // 5. 100% NATIVE 48kHz STEREO <audio> PLAYBACK IN DC #2 (SOLE PLAYBACK OWNER)
+            const liveAudios = new Set();
+            try {
+                const origSrcDesc = typeof HTMLMediaElement !== "undefined" && HTMLMediaElement.prototype
+                    ? Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "srcObject")
+                    : null;
+                if (origSrcDesc && origSrcDesc.set && origSrcDesc.get && !HTMLMediaElement.prototype.__landerDC2SoloStereoSrc) {
+                    HTMLMediaElement.prototype.__landerDC2SoloStereoSrc = true;
+                    HTMLMediaElement.prototype.__landerMultiSrcHooked = true;
+                    Object.defineProperty(HTMLMediaElement.prototype, "srcObject", {
+                        configurable: true,
+                        get: function() { return origSrcDesc.get.call(this); },
+                        set: function(val) {
+                            origSrcDesc.set.call(this, val);
+                            try {
+                                if (this && this.tagName === "AUDIO") {
+                                    if (val && typeof val.getAudioTracks === "function") {
+                                        this.playsInline = true;
+                                        this.autoplay = true;
+                                        liveAudios.add(this);
+                                        const el = this;
+                                        if (!el.__landerDC2PauseBound) {
+                                            el.__landerDC2PauseBound = true;
+                                            el.__landerDC2LastResumeAt = 0;
+                                            el.addEventListener("pause", () => {
+                                                try {
+                                                    const now = Date.now();
+                                                    if (now - (el.__landerDC2LastResumeAt || 0) < 800) return;
+                                                    const st2 = el.srcObject;
+                                                    const tks2 = st2 && typeof st2.getAudioTracks === "function" ? st2.getAudioTracks() : [];
+                                                    if (st2 && tks2.some((t) => t && t.readyState === "live")) {
+                                                        el.__landerDC2LastResumeAt = now;
+                                                        setTimeout(() => {
+                                                            try {
+                                                                if (el.paused && el.srcObject === st2) {
+                                                                    el.play().catch(() => {});
+                                                                }
+                                                            } catch (_) {}
+                                                        }, 120);
+                                                    }
+                                                } catch (_) {}
+                                            });
+                                        }
+                                        if (el.paused) el.play().catch(() => {});
+                                        const aTracks = val.getAudioTracks();
+                                        for (let i = 0; i < aTracks.length; i++) {
+                                            const tk = aTracks[i];
+                                            if (tk && !tk.__landerDC2EndBound) {
+                                                tk.__landerDC2EndBound = true;
+                                                tk.addEventListener("ended", () => {
+                                                    try {
+                                                        const cur = el.srcObject;
+                                                        const rem = cur && typeof cur.getAudioTracks === "function" ? cur.getAudioTracks() : [];
+                                                        if (!cur || !rem.some((t) => t && t.readyState !== "ended")) {
+                                                            liveAudios.delete(el);
+                                                        }
+                                                    } catch (_) {}
+                                                }, { once: true });
+                                            }
+                                        }
+                                    } else {
+                                        liveAudios.delete(this);
+                                    }
+                                }
+                            } catch (_) {}
+                        }
+                    });
+                }
+            } catch (_) {}
+
+            // 6. Gentle keepalive + background GPU freeze CSS
+            function keepCleanAudioAlive() {
+                try {
+                    if (document.documentElement) {
+                        document.documentElement.classList.toggle("lander-dc2-bg", Boolean(window.__landerCleanMultiBg));
+                    }
+                    if (dc2SilentCtx && dc2SilentCtx.state === "running") {
+                        dc2SilentCtx.suspend().catch(() => {});
+                    }
+                } catch (_) {}
+                try {
+                    dc2LivePCs.forEach((pc) => stabilizeAudioReceivers(pc));
+                } catch (_) {}
+                try {
+                    liveAudios.forEach((el) => {
+                        if (!el) { liveAudios.delete(el); return; }
+                        const st = el.srcObject;
+                        const tks = st && typeof st.getAudioTracks === "function" ? st.getAudioTracks() : [];
+                        if (!st || !tks.some((t) => t && t.readyState !== "ended")) {
+                            liveAudios.delete(el);
+                            return;
+                        }
+                        if (el.paused) el.play().catch(() => {});
+                    });
+                } catch (_) {}
+            }
+            window.__landerCleanMultiKeepAlive = keepCleanAudioAlive;
+            setInterval(keepCleanAudioAlive, 6000);
+            const unlockStereo = () => {
+                ensureAmbientMixSession();
+                keepCleanAudioAlive();
+            };
+            window.addEventListener("pointerdown", unlockStereo, { capture: true, passive: true });
+            window.addEventListener("touchend", unlockStereo, { capture: true, passive: true });
+
+            function injectCleanPerfCSS() {
+                try {
+                    let st = document.getElementById("lander-clean-multi-perf");
+                    if (!st) {
+                        st = document.createElement("style");
+                        st.id = "lander-clean-multi-perf";
+                        (document.head || document.documentElement).appendChild(st);
+                    }
+                    st.textContent = [
+                        "html,body{background-color:#1e1f22!important;overscroll-behavior:none;-webkit-touch-callout:none;touch-action:manipulation;}",
+                        "[class*='backdrop_'],[class*='blur_'],[class*='glass_'],[class*='popout_'],[class*='menu_']{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;-webkit-filter:none!important;filter:none!important;}",
+                        "[class*='scroller_']{-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;scroll-behavior:auto!important;contain:layout style!important;}",
+                        "[class*='membersWrap_'],[class*='tile_'],[class*='participant_'],[class*='member_'],[class*='voiceUser_']{contain:layout style!important;}",
+                        "[class*='messageListItem_'],[class*='channel_'],[class*='listItem_'],[class*='member_'],[class*='voiceUser_'],[class*='interactive_'],[class*='containerDefault_']{transition:none!important;box-shadow:none!important;}",
+                        "[class*='avatarDecoration_'],[class*='profileEffects_'],[class*='profileEffect_'],[class*='nameplate_'],[class*='effect_']{display:none!important;animation:none!important;}",
+                        "[class*='shimmer_'],[class*='skeleton_'],[class*='typingDots_'],[class*='sparkles_'],[class*='confetti_'],[class*='lottie_']{animation:none!important;}",
+                        "img{decoding:async;}",
+                        "html.lander-dc2-bg *{animation-play-state:paused!important;transition:none!important;}",
+                        "html.lander-dc2-bg video,html.lander-dc2-bg canvas{visibility:hidden!important;}"
+                    ].join("");
+                } catch (_) {}
+            }
+            injectCleanPerfCSS();
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", injectCleanPerfCSS, { once: true });
+            }
+        })();
