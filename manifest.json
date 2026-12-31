@@ -1,8 +1,11 @@
 {
-  "otaVersion": "11.0.0",
-  "minNativeVersion": "11.0.0",
-  "latestNativeVersion": "11.0.0",
+  "schema": 2,
+  "otaVersion": "12.34.0",
+  "minNativeVersion": "12.34.0",
+  "latestNativeVersion": "12.34.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
-  "changelog": "v11.0 Pro: Lander Guard activo. lander_hook.js ahora se entrega cifrado con AES-256-GCM exclusivamente a Keys activas.",
+  "ipaSourceUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/source.json",
+  "changelog": "v12.34 Pro: Motor OTA Pro v2 activo (Core JS, UX, DC #2, Real Meter, Hook y Config remoto con validación SHA-256 + sintaxis JS + auto-rollback) y fuente IPA 1-toque.",
+  "updatedAt": "2026-12-31T19:24:25Z",
   "files": {}
 }
