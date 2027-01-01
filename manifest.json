@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.36.2",
+  "otaVersion": "12.36.3",
   "minNativeVersion": "12.34.0",
   "latestNativeVersion": "12.36.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "Fix definitivo de audio y ajustes de Discord: voz 100% Safari limpia sin secuestro WebRTC (healRegion/replaceTrack/addTrack respetan Krisp, Sensibilidad y Volumen de Discord), controles de Supresión de ruido / AGC / Sensibilidad funcionando al 100% sin resetearse, y filtro DSP estudio anti-abanico + AGC suave para audífonos Bluetooth A2DP.",
-  "updatedAt": "2027-01-01T10:01:04Z",
+  "changelog": "Fix real Safari 1:1 y Sensibilidad/Supresión/AGC: se quitan flags falsos de Krisp/Auto-VAD en store.supports para usar el motor nativo de Apple igual a Safari, re-adquisición real de CoreAudio al cambiar Supresión de ruido / AGC / Eco en WebKit, gate físico real de Sensibilidad (0 dB silencia 100% hacia tu multi tanto sin audífonos como con Bluetooth A2DP), zeroEnergyDead ya no secuestra la pista en silencio, y Mutear mi voz al sonar ya no activa el Hook sin MP3.",
+  "updatedAt": "2027-01-01T19:10:55Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "bb27885ffca2a69e8215b8fc8009d4325d2eede2d7135bf3d9ab883ce7dd30df",
+      "sha256": "4cc3f6b6bed7090ebbee2d72dced5ceeb48b3384d626e9a9b641fd1c7a4efe74",
       "minBytes": 5000,
       "optional": false
     },
@@ -34,7 +34,7 @@
     },
     "hook": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "6b06de13061e3fa13d0aec2290fc59f3b38c3a56ac5d84636a40e367dfe0612c",
+      "sha256": "2eeed40c8f1373dc4a23db7e072a0364363ea3be7dcdeb049c1edeb3939211b3",
       "minBytes": 5000,
       "optional": false
     }
