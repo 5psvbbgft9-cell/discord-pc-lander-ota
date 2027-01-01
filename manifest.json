@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.35.1",
+  "otaVersion": "12.35.2",
   "minNativeVersion": "12.34.0",
   "latestNativeVersion": "12.35.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "v12.35.1 Pro: Fix definitivo de audio cortado al hablar (elimina falsos positivos del watchdog Error 3002, desactiva Opus DTX, mantiene Safari Direct sin FastBus/510k al subir Volumen de entrada y amplía jitter-buffer BT A2DP).",
-  "updatedAt": "2026-12-31T22:48:53Z",
+  "changelog": "v12.35.2 Pro: 1 solo modo automático (hablas limpio tipo Safari por defecto y al subir Gain/Overdrive/FX/MP3/Shakaz se prende al vuelo y al bajarlo regresa a limpio) + fix bug de AGC/Eco/Supresión de ruido metiendo todo el fondo.",
+  "updatedAt": "2027-01-01T08:15:14Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "45734ebccc8ccb39dc5a7a02913bf3d087eb2b5bccdf73a6e31d8a664a3d8fd4",
+      "sha256": "f54b580801e7a0c3bda70c83defe5d0b20ff8bde6e2ec1edae466b24d3b11d14",
       "minBytes": 5000,
       "optional": false
     },
@@ -34,7 +34,7 @@
     },
     "hook": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "d938d7dd003406ce15c2803107dcc261f758242d685948f2640dfe5d092f1d52",
+      "sha256": "0cbbcd6060480b7889ec5c71a396aedd603299e5893c0d5cc4cadd3a9ca483ab",
       "minBytes": 5000,
       "optional": false
     }
