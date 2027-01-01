@@ -3569,7 +3569,7 @@
                             window.__landerVoiceSelfMute ||
                             window.__landerDiscordSelfMuted ||
                             window.__yexSelfMuted ||
-                            window.__landerHookAllMuted ||
+                            (window.__landerHookAllMuted && !window.__landerHookMp3Playing) ||
                             (window.__landerHookMicHardMuted && !window.__landerHookMp3Playing)
                         );
                         var effNS = (vp.noiseSuppression === undefined) ? true : Boolean(vp.noiseSuppression);
@@ -3843,7 +3843,7 @@
                                 window.__landerVoiceSelfMute ||
                                 window.__landerDiscordSelfMuted ||
                                 window.__yexSelfMuted ||
-                                window.__landerHookAllMuted ||
+                                (window.__landerHookAllMuted && !window.__landerHookMp3Playing) ||
                                 (window.__landerHookMicHardMuted && !window.__landerHookMp3Playing)
                             );
                             var manualGateClosed = Boolean(
@@ -4039,7 +4039,7 @@
                             window.__landerVoiceSelfMute ||
                             window.__landerDiscordSelfMuted ||
                             window.__yexSelfMuted ||
-                            window.__landerHookAllMuted ||
+                            (window.__landerHookAllMuted && !window.__landerHookMp3Playing) ||
                             (window.__landerHookMicHardMuted && !window.__landerHookMp3Playing)
                         );
                         if (isHardMuted) {
@@ -5996,10 +5996,21 @@
                         }
                         lastNativePromoteAt = now;
                         try {
-                            if (window.BienNodes && window.BienNodes.source && window.BienNodes.source.mediaStream) {
-                                window.BienNodes.source.mediaStream.getAudioTracks().forEach((t) => {
-                                    try { t.stop(); } catch (_) {}
+                            const stopStale = (ms) => {
+                                if (!ms || ms.__landerIsNativeMicStream || typeof ms.getAudioTracks !== "function") return;
+                                ms.getAudioTracks().forEach((t) => {
+                                    try {
+                                        if (typeof t.__landerForceStop === "function") t.__landerForceStop();
+                                        else t.stop();
+                                    } catch (_) {}
                                 });
+                            };
+                            if (liveWebKitRawMicStream) {
+                                stopStale(liveWebKitRawMicStream);
+                                liveWebKitRawMicStream = null;
+                            }
+                            if (window.BienNodes && window.BienNodes.source && window.BienNodes.source.mediaStream) {
+                                stopStale(window.BienNodes.source.mediaStream);
                             }
                         } catch (_) {}
                         setTimeout(() => {
@@ -6021,8 +6032,25 @@
                                         return;
                                     } catch (_) {}
                                 }
+                                const nTrack = nativeStream.getAudioTracks && nativeStream.getAudioTracks()[0];
+                                if (nTrack) {
+                                    const pcs = new Set();
+                                    if (window.__landerAllPCs) window.__landerAllPCs.forEach((p) => pcs.add(p));
+                                    if (Array.isArray(window.__yex_pcs)) window.__yex_pcs.forEach((p) => pcs.add(p));
+                                    for (const pc of pcs) {
+                                        if (!pc || pc.__landerSelfLoopback || pc.connectionState === "closed") continue;
+                                        try {
+                                            for (const s of (pc.getSenders ? pc.getSenders() : [])) {
+                                                if (s && s.track && s.track.kind === "audio" && typeof s.replaceTrack === "function") {
+                                                    s.replaceTrack(nTrack).catch(() => {});
+                                                }
+                                            }
+                                        } catch (_) {}
+                                    }
+                                    window.__landerFinalizeAudioStream(nativeStream, false);
+                                }
                             } catch (_) {}
-                        }, 180);
+                        }, 240);
                         return true;
                     } catch (_) {
                         return false;
@@ -6197,6 +6225,16 @@
                 let deadMicHealStage = 0;
                 let deadMicHealing = false;
                 let lastDeadMicHealAt = 0;
+                let everHadAudioEnergy = false;
+
+                window.__landerHealDeadHardwareMic = function (reason) {
+                    try {
+                        if (deadMicHealing || nativeMicRunning || window.__landerNativeVoiceEnabled === true) return;
+                        if (deadMicHealStage >= 2) return;
+                        deadMicHealStage++;
+                        healDeadWebKitMic(deadMicHealStage);
+                    } catch (_) {}
+                };
 
                 async function healDeadWebKitMic(stage) {
                     if (deadMicHealing) return;
@@ -6245,6 +6283,7 @@
                                         } catch (_) {}
                                     }
                                 }
+                                everHadAudioEnergy = false;
                                 window.__landerFinalizeAudioStream(fresh, !window.__landerHookDspEngaged);
                                 deadMicBannerStartAt = Date.now();
                                 return;
@@ -6266,6 +6305,7 @@
                         if (!window.__landerInVCFlag) {
                             deadMicBannerStartAt = 0;
                             deadMicHealStage = 0;
+                            everHadAudioEnergy = false;
                         }
                         return;
                     }
@@ -6288,20 +6328,29 @@
                     Promise.all(pcs.map((pc) => (pc && typeof pc.getStats === "function") ? pc.getStats().catch(() => null) : Promise.resolve(null))).then((reports) => {
                         let bestLvl = 0;
                         let maxEnergy = 0;
+                        let maxSamplesDur = 0;
+                        let sawMediaSource = false;
                         for (let r = 0; r < reports.length; r++) {
                             const report = reports[r];
                             if (!report || typeof report.forEach !== "function") continue;
                             report.forEach((stat) => {
                                 if (!stat) return;
                                 if (stat.type === "media-source" && stat.kind === "audio") {
+                                    sawMediaSource = true;
                                     if (typeof stat.audioLevel === "number" && isFinite(stat.audioLevel) && stat.audioLevel > bestLvl) {
                                         bestLvl = stat.audioLevel;
                                     }
                                     if (typeof stat.totalAudioEnergy === "number" && isFinite(stat.totalAudioEnergy) && stat.totalAudioEnergy > maxEnergy) {
                                         maxEnergy = stat.totalAudioEnergy;
                                     }
+                                    if (typeof stat.totalSamplesDuration === "number" && isFinite(stat.totalSamplesDuration) && stat.totalSamplesDuration > maxSamplesDur) {
+                                        maxSamplesDur = stat.totalSamplesDuration;
+                                    }
                                 }
                             });
+                        }
+                        if (bestLvl > 0 || maxEnergy > 0) {
+                            everHadAudioEnergy = true;
                         }
                         const now = Date.now();
                         window.__landerDirectMicStats = {
@@ -6313,8 +6362,8 @@
                             window.__landerVoiceSelfMute ||
                             window.__landerDiscordSelfMuted ||
                             window.__yexSelfMuted ||
-                            window.__landerHookAllMuted ||
-                            window.__landerHookMicHardMuted
+                            (window.__landerHookAllMuted && !window.__landerHookMp3Playing) ||
+                            (window.__landerHookMicHardMuted && !window.__landerHookMp3Playing)
                         );
                         if (isMuted || window.__landerNativeVoiceEnabled === true || nativeMicRunning) {
                             deadMicBannerStartAt = 0;
@@ -6340,14 +6389,27 @@
                                 }
                             }
                         } catch (_) {}
+                        // v12.36.1 ZERO-FALSE-POSITIVE BIT-EXACT 0.00000000 DETECTOR:
+                        // A live iPhone hardware mic ALWAYS produces non-zero ADC thermal noise (energy > 0 in <0.3s).
+                        // Only a stalled WKWebView CoreAudioCaptureSource outputs bit-exact 0.00000000 totalAudioEnergy
+                        // across >= 2.5s of captured samples on a fresh call! Once any non-zero sample is seen,
+                        // everHadAudioEnergy=true permanently suppresses false triggers during silent listening pauses.
+                        const zeroEnergyDead = Boolean(
+                            !window.__landerHookDspEngaged &&
+                            !everHadAudioEnergy &&
+                            sawMediaSource &&
+                            bestLvl === 0 &&
+                            maxEnergy === 0 &&
+                            maxSamplesDur >= 2.5
+                        );
 
-                        if (bestLvl > 0.0005 || (!has3002Banner && !rawTrackHardwareDead)) {
+                        if (bestLvl > 0.0005 || (!has3002Banner && !rawTrackHardwareDead && !zeroEnergyDead)) {
                             deadMicBannerStartAt = 0;
                             if (bestLvl > 0.0005) deadMicHealStage = 0;
                         } else {
                             if (!deadMicBannerStartAt) deadMicBannerStartAt = now;
                             const faultMs = now - deadMicBannerStartAt;
-                            const thresholdMs = deadMicHealStage === 0 ? (has3002Banner ? 1500 : 2500) : 3800;
+                            const thresholdMs = deadMicHealStage === 0 ? ((has3002Banner || zeroEnergyDead) ? 1200 : 2200) : 3400;
                             if (faultMs >= thresholdMs && deadMicHealStage < 2) {
                                 deadMicHealStage++;
                                 healDeadWebKitMic(deadMicHealStage);

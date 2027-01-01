@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.36.0",
+  "otaVersion": "12.36.1",
   "minNativeVersion": "12.34.0",
   "latestNativeVersion": "12.36.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "v12.36 Pro (Build 186): Fix definitivo de micrófono no detectado (single-capture ref-counted sin segundo gUM + merge completo EC/NS/AGC sin bug de ruido de fondo) + Fix nativo de pantalla subida/franja negra al abrir el teclado.",
-  "updatedAt": "2027-01-01T08:38:02Z",
+  "changelog": "Fix definitivo: Mutear mi voz ya no corta tus MP3, micMutedManual nunca se queda trabado al reiniciar, se elimina engineCtx.suspend() que congelaba el micro en iOS y auto-rescate 0.00000000 sin falsos positivos (WebKit + puente nativo Swift AVAudioEngine).",
+  "updatedAt": "2027-01-01T09:18:10Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "65720dd5261de4669a66697f6b3b03dc619583c3410fb615ef37adc190a517e6",
+      "sha256": "eff7a84f84e14867124b23d4aaa010a5c8538003ad647e24f7ca092eef752201",
       "minBytes": 5000,
       "optional": false
     },
@@ -34,7 +34,7 @@
     },
     "hook": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "ebd758735292d3fc59f4fee5f344c48373adf4d392ad603156ca461d09c82f3e",
+      "sha256": "e1cfc71dffc316d0cceae1f7d1e0595a477aa62aff47bcd5240f0c89152dfbe1",
       "minBytes": 5000,
       "optional": false
     }
