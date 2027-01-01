@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.36.1",
+  "otaVersion": "12.36.2",
   "minNativeVersion": "12.34.0",
   "latestNativeVersion": "12.36.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "Fix definitivo: Mutear mi voz ya no corta tus MP3, micMutedManual nunca se queda trabado al reiniciar, se elimina engineCtx.suspend() que congelaba el micro en iOS y auto-rescate 0.00000000 sin falsos positivos (WebKit + puente nativo Swift AVAudioEngine).",
-  "updatedAt": "2027-01-01T09:18:10Z",
+  "changelog": "Fix definitivo de audio y ajustes de Discord: voz 100% Safari limpia sin secuestro WebRTC (healRegion/replaceTrack/addTrack respetan Krisp, Sensibilidad y Volumen de Discord), controles de Supresión de ruido / AGC / Sensibilidad funcionando al 100% sin resetearse, y filtro DSP estudio anti-abanico + AGC suave para audífonos Bluetooth A2DP.",
+  "updatedAt": "2027-01-01T10:01:04Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "eff7a84f84e14867124b23d4aaa010a5c8538003ad647e24f7ca092eef752201",
+      "sha256": "bb27885ffca2a69e8215b8fc8009d4325d2eede2d7135bf3d9ab883ce7dd30df",
       "minBytes": 5000,
       "optional": false
     },
@@ -34,7 +34,7 @@
     },
     "hook": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "e1cfc71dffc316d0cceae1f7d1e0595a477aa62aff47bcd5240f0c89152dfbe1",
+      "sha256": "6b06de13061e3fa13d0aec2290fc59f3b38c3a56ac5d84636a40e367dfe0612c",
       "minBytes": 5000,
       "optional": false
     }
