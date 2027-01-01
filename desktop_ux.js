@@ -541,6 +541,11 @@
                         bd.scrollTop = 0;
                         bd.scrollLeft = 0;
                     }
+                    const mt = document.getElementById("app-mount");
+                    if (mt && (mt.scrollTop !== 0 || mt.scrollLeft !== 0)) {
+                        mt.scrollTop = 0;
+                        mt.scrollLeft = 0;
+                    }
                 } catch (_) {}
             }
             window.__landerLockViewportScroll = lockViewportScrollIfDesktopFit;
@@ -551,11 +556,25 @@
                     clearTimeout(keyboardScrollLockTimers[i]);
                 }
                 keyboardScrollLockTimers.length = 0;
-                keyboardScrollLockTimers.push(setTimeout(lockViewportScrollIfDesktopFit, 120));
+                keyboardScrollLockTimers.push(setTimeout(lockViewportScrollIfDesktopFit, 60));
+                keyboardScrollLockTimers.push(setTimeout(lockViewportScrollIfDesktopFit, 180));
+                keyboardScrollLockTimers.push(setTimeout(lockViewportScrollIfDesktopFit, 420));
+            }
+
+            let kbRafLockPending = false;
+            function lockViewportOnNextFrame() {
+                if (kbRafLockPending || window.__landerAllowScroll) return;
+                kbRafLockPending = true;
+                requestAnimationFrame(() => {
+                    kbRafLockPending = false;
+                    lockViewportScrollIfDesktopFit();
+                });
             }
 
             document.addEventListener("focusin", scheduleKeyboardScrollLockBurst, true);
             document.addEventListener("focusout", scheduleKeyboardScrollLockBurst, true);
+            document.addEventListener("input", lockViewportOnNextFrame, true);
+            document.addEventListener("selectionchange", lockViewportOnNextFrame, true);
             if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
                 const onVisualViewportShift = () => {
                     if (window.__landerAllowScroll) return;

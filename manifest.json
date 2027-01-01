@@ -1,22 +1,22 @@
 {
   "schema": 2,
-  "otaVersion": "12.35.2",
+  "otaVersion": "12.36.0",
   "minNativeVersion": "12.34.0",
-  "latestNativeVersion": "12.35.0",
+  "latestNativeVersion": "12.36.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "v12.35.2 Pro: 1 solo modo automático (hablas limpio tipo Safari por defecto y al subir Gain/Overdrive/FX/MP3/Shakaz se prende al vuelo y al bajarlo regresa a limpio) + fix bug de AGC/Eco/Supresión de ruido metiendo todo el fondo.",
-  "updatedAt": "2027-01-01T08:15:14Z",
+  "changelog": "v12.36 Pro (Build 186): Fix definitivo de micrófono no detectado (single-capture ref-counted sin segundo gUM + merge completo EC/NS/AGC sin bug de ruido de fondo) + Fix nativo de pantalla subida/franja negra al abrir el teclado.",
+  "updatedAt": "2027-01-01T08:38:02Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "f54b580801e7a0c3bda70c83defe5d0b20ff8bde6e2ec1edae466b24d3b11d14",
+      "sha256": "65720dd5261de4669a66697f6b3b03dc619583c3410fb615ef37adc190a517e6",
       "minBytes": 5000,
       "optional": false
     },
     "uxJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/desktop_ux.js",
-      "sha256": "31b8e93ed9e7a8d952759332d813e6ecd5e82f6a00d162de1c62713c2a0e3233",
+      "sha256": "ad662bd7e840866cf149c54f3cf59af5878fc8d62d8aec466bd72a515685f5fb",
       "minBytes": 1000,
       "optional": false
     },
@@ -34,7 +34,7 @@
     },
     "hook": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/lander_hook.js",
-      "sha256": "0cbbcd6060480b7889ec5c71a396aedd603299e5893c0d5cc4cadd3a9ca483ab",
+      "sha256": "ebd758735292d3fc59f4fee5f344c48373adf4d392ad603156ca461d09c82f3e",
       "minBytes": 5000,
       "optional": false
     }

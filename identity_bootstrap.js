@@ -5733,21 +5733,61 @@
                         for (const tr of tracks) {
                             if (!tr || tr.__landerStopStampHooked) continue;
                             tr.__landerStopStampHooked = true;
+                            tr.__landerRefCount = 1;
                             const origStop = typeof tr.stop === "function" ? tr.stop.bind(tr) : null;
+                            tr.__landerForceStop = function () {
+                                tr.__landerRefCount = 0;
+                                lastWebKitMicStopAt = Date.now();
+                                if (liveWebKitRawMicStream && liveWebKitRawMicStream.getAudioTracks && liveWebKitRawMicStream.getAudioTracks().includes(tr)) {
+                                    liveWebKitRawMicStream = null;
+                                }
+                                if (origStop) return origStop();
+                            };
                             if (origStop) {
                                 tr.stop = function () {
+                                    const refs = Number(tr.__landerRefCount || 1);
+                                    if (refs > 1) {
+                                        tr.__landerRefCount = refs - 1;
+                                        return;
+                                    }
+                                    tr.__landerRefCount = 0;
                                     lastWebKitMicStopAt = Date.now();
-                                    if (liveWebKitRawMicStream === stream) liveWebKitRawMicStream = null;
+                                    if (liveWebKitRawMicStream && liveWebKitRawMicStream.getAudioTracks && liveWebKitRawMicStream.getAudioTracks().includes(tr)) {
+                                        liveWebKitRawMicStream = null;
+                                    }
                                     return origStop();
                                 };
                             }
                             tr.addEventListener("ended", () => {
+                                tr.__landerRefCount = 0;
                                 lastWebKitMicStopAt = Date.now();
-                                if (liveWebKitRawMicStream === stream) liveWebKitRawMicStream = null;
+                                if (liveWebKitRawMicStream && liveWebKitRawMicStream.getAudioTracks && liveWebKitRawMicStream.getAudioTracks().includes(tr)) {
+                                    liveWebKitRawMicStream = null;
+                                }
                             }, { once: true });
                         }
                     } catch (_) {}
                     return stream;
+                }
+                function wrapLiveHardwareMicStream(rawStream, fullFlags) {
+                    try {
+                        const tr = rawStream && typeof rawStream.getAudioTracks === "function"
+                            ? rawStream.getAudioTracks().find((t) => t && t.readyState === "live" && !t.muted)
+                            : null;
+                        if (!tr) return markLocalMicStream(rawStream);
+                        tr.__landerRefCount = Math.min(8, Number(tr.__landerRefCount || 1) + 1);
+                        if (fullFlags) {
+                            tr.__landerAudioConstraints = Object.assign({}, fullFlags);
+                            rawStream.__landerAudioConstraints = Object.assign({}, fullFlags);
+                            window.__landerLastWebKitAudioConstraints = Object.assign({}, fullFlags);
+                        }
+                        const wrapped = new MediaStream([tr]);
+                        wrapped.__landerAudioConstraints = Object.assign({}, tr.__landerAudioConstraints || rawStream.__landerAudioConstraints || {});
+                        wrapped.__landerSharesRawTrack = true;
+                        return markLocalMicStream(wrapped);
+                    } catch (_) {
+                        return markLocalMicStream(rawStream);
+                    }
                 }
 
                 async function acquireRawUncappedMedia(constraints) {
@@ -5795,11 +5835,12 @@
                         }
                     }
 
-                    // v12.35.2 CLEAN CONSTRAINT CHANGE + ANTI-ERROR-3002 GUARD:
-                    // If Discord changed EC / NS / AGC (e.g. toggling Auto Gain Control, Echo Cancellation, or Krisp/Standard/None),
-                    // NEVER recycle the old stream or send a partial applyConstraints (which resets iOS VoiceProcessingIO to raw mic
-                    // and breaks Discord Krisp/Sensitivity!). Instead cleanly stop the old track, wait the CoreAudio cooldown, and
-                    // return a brand-new hardware stream with ALL 3 exact booleans (zero Error 3002, zero background noise flood!).
+                    // v12.36 ZERO-SILENCE + ZERO-AGC-RESET SINGLE-CAPTURE GUARD:
+                    // On iOS 17/18/26 WKWebView, stopping a hardware mic track and calling origGetUserMedia() a
+                    // second time triggers CoreAudioCaptureSource silent-zeros / "no detecta mi micro" (Error 3002).
+                    // Instead: ALWAYS keep the single live hardware track alive, merge ALL 3 EC/NS/AGC booleans
+                    // together on applyConstraints (never partial!), and return a fresh MediaStream([liveTrack])
+                    // wrapper whenever constraints changed so Discord cleanly re-mounts Krisp & Input Sensitivity!
                     if (wantsAudio && !wantsVideo && !isSwitchingMicRoute && !nativeMicRunning && liveWebKitRawMicStream && !liveWebKitRawMicStream.__landerDeadSilence) {
                         try {
                             const existingTracks = typeof liveWebKitRawMicStream.getAudioTracks === "function"
@@ -5808,22 +5849,34 @@
                             const liveTrack = existingTracks.find((t) => t && t.readyState === "live" && !t.muted);
                             if (liveTrack) {
                                 const reqA = (constraints && typeof constraints.audio === "object") ? constraints.audio : null;
-                                const curC = liveWebKitRawMicStream.__landerAudioConstraints || window.__landerLastWebKitAudioConstraints || null;
-                                const constraintChanged = Boolean(reqA && curC && (
-                                    (typeof reqA.echoCancellation === "boolean" && reqA.echoCancellation !== curC.echoCancellation) ||
-                                    (typeof reqA.noiseSuppression === "boolean" && reqA.noiseSuppression !== curC.noiseSuppression) ||
-                                    (typeof reqA.autoGainControl === "boolean" && reqA.autoGainControl !== curC.autoGainControl)
-                                ));
-                                if (!constraintChanged) {
-                                    return markLocalMicStream(liveWebKitRawMicStream);
+                                const prevC = Object.assign(
+                                    { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                                    window.__landerLastWebKitAudioConstraints || {},
+                                    liveWebKitRawMicStream.__landerAudioConstraints || {},
+                                    liveTrack.__landerAudioConstraints || {}
+                                );
+                                const nextC = {
+                                    echoCancellation: (reqA && typeof reqA.echoCancellation === "boolean") ? reqA.echoCancellation : prevC.echoCancellation,
+                                    noiseSuppression: (reqA && typeof reqA.noiseSuppression === "boolean") ? reqA.noiseSuppression : prevC.noiseSuppression,
+                                    autoGainControl: (reqA && typeof reqA.autoGainControl === "boolean") ? reqA.autoGainControl : prevC.autoGainControl
+                                };
+                                const changed = (
+                                    nextC.echoCancellation !== prevC.echoCancellation ||
+                                    nextC.noiseSuppression !== prevC.noiseSuppression ||
+                                    nextC.autoGainControl !== prevC.autoGainControl
+                                );
+                                if (changed) {
+                                    liveWebKitRawMicStream.__landerAudioConstraints = Object.assign({}, nextC);
+                                    liveTrack.__landerAudioConstraints = Object.assign({}, nextC);
+                                    window.__landerLastWebKitAudioConstraints = Object.assign({}, nextC);
+                                    if (typeof liveTrack.applyConstraints === "function") {
+                                        Promise.resolve(liveTrack.applyConstraints(nextC)).catch(() => {});
+                                    }
+                                    return wrapLiveHardwareMicStream(liveWebKitRawMicStream, nextC);
                                 }
-                                // Clean release before fresh CoreAudio acquire so iOS NEVER delivers 0.0000 silence
-                                existingTracks.forEach((t) => { try { t.stop(); } catch (_) {} });
-                                liveWebKitRawMicStream = null;
-                                lastWebKitMicStopAt = Date.now();
-                            } else {
-                                liveWebKitRawMicStream = null;
+                                return markLocalMicStream(liveWebKitRawMicStream);
                             }
+                            liveWebKitRawMicStream = null;
                         } catch (_) {
                             liveWebKitRawMicStream = null;
                         }
@@ -6160,7 +6213,12 @@
                             const stale = liveWebKitRawMicStream;
                             liveWebKitRawMicStream = null;
                             if (stale && typeof stale.getAudioTracks === "function") {
-                                stale.getAudioTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+                                stale.getAudioTracks().forEach((t) => {
+                                    try {
+                                        if (typeof t.__landerForceStop === "function") t.__landerForceStop();
+                                        else t.stop();
+                                    } catch (_) {}
+                                });
                             }
                             enforceA2DPPlaybackSession(false);
                             await new Promise((r) => setTimeout(r, 420));
@@ -6267,7 +6325,7 @@
                             const notices = document.querySelectorAll("[class*='notice_'], [class*='banner_']");
                             for (let i = 0; i < notices.length; i++) {
                                 const txt = notices[i] && notices[i].textContent;
-                                if (txt && txt.indexOf("3002") !== -1) {
+                                if (txt && (/3002|no detecta|micr[oó]fono no|not detecting any input|microphone.*unavailable/i.test(txt))) {
                                     has3002Banner = true;
                                     break;
                                 }
