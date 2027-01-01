@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.36.3",
+  "otaVersion": "12.37.0",
   "minNativeVersion": "12.34.0",
-  "latestNativeVersion": "12.36.0",
+  "latestNativeVersion": "12.37.0",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "Fix real Safari 1:1 y Sensibilidad/Supresión/AGC: se quitan flags falsos de Krisp/Auto-VAD en store.supports para usar el motor nativo de Apple igual a Safari, re-adquisición real de CoreAudio al cambiar Supresión de ruido / AGC / Eco en WebKit, gate físico real de Sensibilidad (0 dB silencia 100% hacia tu multi tanto sin audífonos como con Bluetooth A2DP), zeroEnergyDead ya no secuestra la pista en silencio, y Mutear mi voz al sonar ya no activa el Hook sin MP3.",
-  "updatedAt": "2027-01-01T19:10:55Z",
+  "changelog": "v12.37.0 Motor CoreAudio Nativo tipo TikTok: Apple Neural Engine AUSoundIsolation (90% studio blend) + fallback Swift Accelerate vDSP 512-pt STFT Wiener + Speech-Gated AGC + Gate físico real de Sensibilidad (0 dB silencio total) en Swift a 20 ms Opus, ruta directa Swift->libopus sin JS/Base64 en Native UDP, y buffer adaptativo anti-cortes en AudioWorklet (sin cortes en primer plano ni al cambiar a Safari).",
+  "updatedAt": "2027-01-01T20:15:01Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "4cc3f6b6bed7090ebbee2d72dced5ceeb48b3384d626e9a9b641fd1c7a4efe74",
+      "sha256": "a57884153f4104e959fc54b48aec3148b03c2add183620887319f80e40d4e6b7",
       "minBytes": 5000,
       "optional": false
     },
