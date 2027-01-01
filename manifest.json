@@ -1,16 +1,16 @@
 {
   "schema": 2,
-  "otaVersion": "12.37.0",
+  "otaVersion": "12.37.1",
   "minNativeVersion": "12.34.0",
-  "latestNativeVersion": "12.37.0",
+  "latestNativeVersion": "12.37.1",
   "ipaDownloadUrl": "https://github.com/5psvbbgft9-cell/discord-pc-lander/releases/download/latest/DiscordPC-Lander.ipa",
   "ipaSourceUrl": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/source.json",
-  "changelog": "v12.37.0 Motor CoreAudio Nativo tipo TikTok: Apple Neural Engine AUSoundIsolation (90% studio blend) + fallback Swift Accelerate vDSP 512-pt STFT Wiener + Speech-Gated AGC + Gate físico real de Sensibilidad (0 dB silencio total) en Swift a 20 ms Opus, ruta directa Swift->libopus sin JS/Base64 en Native UDP, y buffer adaptativo anti-cortes en AudioWorklet (sin cortes en primer plano ni al cambiar a Safari).",
-  "updatedAt": "2027-01-01T20:15:01Z",
+  "changelog": "v12.37.1 Fix eco/auto-escucha involuntaria en CoreAudio (silenciador hardware de 5 capas con PostRender memset 0 en AUSoundIsolation, sin afectar RX remoto), bypass real de Supresión de Ruido (WetDryMix 0%/90%), Auto-VAD nativo inmune a hark obsoleto y sync completo de Krisp/NS/EC/AGC/Sensibilidad en BT y No-BT.",
+  "updatedAt": "2027-01-01T21:56:24Z",
   "files": {
     "identityJs": {
       "url": "https://raw.githubusercontent.com/5psvbbgft9-cell/discord-pc-lander-ota/main/identity_bootstrap.js",
-      "sha256": "a57884153f4104e959fc54b48aec3148b03c2add183620887319f80e40d4e6b7",
+      "sha256": "0470fd94679f21e305adc351cd986c75a717c6c89e04c7e1bc87dd96abe6c83e",
       "minBytes": 5000,
       "optional": false
     },
